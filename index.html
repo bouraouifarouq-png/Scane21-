@@ -33,6 +33,7 @@
   .btn-success { background: linear-gradient(135deg, #00d4ff, #0099cc); }
   .btn-warning { background: linear-gradient(135deg, #0ea5e9, #0284c7); font-size: 16px; padding: 18px; }
   .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+  .btn-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); font-size: 16px; padding: 18px; }
   .status { text-align: center; padding: 10px; font-size: 13px; color: #94a3b8; min-height: 35px; background: rgba(30, 58, 138, 0.3); border-radius: 10px; width: 100%; max-width: 560px; border: 1px solid rgba(0, 212, 255, 0.2); }
   .loader { display: none; position: fixed; inset: 0; background: rgba(10, 22, 40, 0.95); z-index: 1000; align-items: center; justify-content: center; flex-direction: column; }
   .loader.active { display: flex; }
@@ -47,6 +48,8 @@
   .gallery-status { text-align: center; color: #94a3b8; margin-top: 10px; font-size: 14px; }
   .hint { font-size: 12px; color: #64748b; text-align: center; margin-top: 10px; padding: 0 15px; }
   .badge { position: absolute; top: 15px; right: 15px; background: linear-gradient(135deg, #0066ff, #00d4ff); color: #fff; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 800; z-index: 10; }
+  /* زر اختيار صورة من الهاتف - مخفي */
+  #fileInput { display: none; }
   @media (max-width: 400px) { .header h1 { font-size: 22px; } .btn { font-size: 12px; padding: 14px 8px; } }
 </style>
 </head>
@@ -54,7 +57,7 @@
 
 <div class="header">
   <h1>📄 Scane21 Pro</h1>
-  <p>ماسح الأوراق الاحترافي - كشف تلقائي + فلتر Magic</p>
+  <p>ماسح الأوراق الاحترافي - من الكاميرا أو معرض الهاتف</p>
 </div>
 
 <div class="cam-container" id="camContainer">
@@ -80,22 +83,26 @@
 </div>
 
 <div class="controls">
-  <button class="btn btn-primary" id="captureBtn">📸 التقاط + معالجة ذكية</button>
+  <button class="btn btn-primary" id="captureBtn">📸 التقاط من الكاميرا</button>
+  <button class="btn btn-purple" id="pickBtn">🖼️ اختيار من معرض الهاتف</button>
   <button class="btn btn-secondary" id="startBtn">🎥 تشغيل الكاميرا</button>
   <button class="btn btn-secondary" id="retakeBtn">↻ إعادة التصوير</button>
   <button class="btn btn-success" id="saveBtn">💾 حفظ الصورة</button>
-  <button class="btn btn-warning" id="galleryBtn">🖼️ عرض صوري المحفوظة</button>
+  <button class="btn btn-warning" id="galleryBtn">📂 صوري المحفوظة</button>
   <button class="btn btn-danger" id="clearBtn">🗑️ مسح الكل</button>
 </div>
 
+<!-- زر مخفي لاختيار الصور من الهاتف -->
+<input type="file" id="fileInput" accept="image/*">
+
 <div class="gallery-section" id="gallerySection">
-  <h3>📸 صوري المحفوظة</h3>
+  <h3>📸 صوري المحفوظة في التطبيق</h3>
   <div class="gallery" id="gallery"></div>
   <p class="gallery-status" id="galleryStatus">لا توجد صور</p>
 </div>
 
-<div class="status" id="status">اضغط "تشغيل الكاميرا" للبدء</div>
-<p class="hint">💡 نصيحة: ضع الورقة على سطح داكن للحصول على أفضل كشف للحواف</p>
+<div class="status" id="status">اضغط "تشغيل الكاميرا" أو "اختيار من معرض الهاتف"</div>
+<p class="hint">💡 يمكنك التقاط صورة جديدة أو اختيار صورة موجودة من هاتفك</p>
 
 <div class="loader" id="loader">
   <div class="spinner"></div>
@@ -114,6 +121,7 @@ const video = document.getElementById('video'),
       gallery = document.getElementById('gallery'),
       gallerySection = document.getElementById('gallerySection'),
       galleryStatus = document.getElementById('galleryStatus'),
+      fileInput = document.getElementById('fileInput'),
       corners = [document.getElementById('cTL'), document.getElementById('cTR'), document.getElementById('cBL'), document.getElementById('cBR')];
 
 let stream = null, currentFilter = 'magic', capturedImage = null;
@@ -164,6 +172,47 @@ async function loadGallery() {
   } catch (e) { galleryStatus.textContent = '❌ خطأ في التحميل'; }
 }
 loadGallery();
+
+// ====== 🎯 ميزة اختيار صورة من معرض الهاتف ======
+document.getElementById('pickBtn').onclick = () => {
+  fileInput.click(); // يفتح معرض الهاتف
+};
+
+fileInput.onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  
+  showLoader('جارٍ تحميل الصورة من الهاتف...');
+  
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    const img = new Image();
+    img.onload = () => {
+      // رسم الصورة على canvas
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      
+      // تطبيق الفلتر الحالي
+      applyFilter(c);
+      
+      capturedImage = c.toDataURL('image/jpeg', 0.92);
+      resultImg.src = capturedImage;
+      camContainer.style.display = 'none';
+      resultContainer.style.display = 'block';
+      gallerySection.style.display = 'none';
+      hideLoader();
+      status.textContent = '✅ تم تحميل الصورة من هاتفك - اختر فلتر';
+    };
+    img.src = event.target.result;
+  };
+  reader.readAsDataURL(file);
+  
+  // إعادة تعيين input للسماح باختيار نفس الصورة مرة أخرى
+  fileInput.value = '';
+};
 
 async function startCam() {
   try {
@@ -317,7 +366,7 @@ async function saveImage() {
     const store = tx.objectStore(STORE_NAME);
     const req = store.add({ data: resultImg.src, date: Date.now() });
     req.onsuccess = () => {
-      status.textContent = '✅ تم الحفظ في المعرض';
+      status.textContent = '✅ تم الحفظ في التطبيق';
       loadGallery();
     };
   } catch (e) { status.textContent = '❌ خطأ في الحفظ'; }
@@ -356,7 +405,7 @@ document.getElementById('retakeBtn').onclick = retake;
 document.getElementById('saveBtn').onclick = saveImage;
 document.getElementById('clearBtn').onclick = clearGallery;
 
-window.addEventListener('load', () => { status.textContent = 'اضغط "تشغيل الكاميرا" للبدء'; });
+window.addEventListener('load', () => { status.textContent = 'اضغط "تشغيل الكاميرا" أو "اختيار من معرض الهاتف"'; });
 </script>
 </body>
 </html>
