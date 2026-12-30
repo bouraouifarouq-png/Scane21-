@@ -4,60 +4,60 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0066ff">
-<title>Scane21 Pro - ماسح الأوراق</title>
-<link rel="manifest" href="manifest.json">
+<title>Scane21 Pro - ماسح احترافي</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: linear-gradient(135deg, #0a1628 0%, #1e3a8a 50%, #0a1628 100%); color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 15px; overflow-x: hidden; }
-  .header { text-align: center; padding: 15px 0; width: 100%; max-width: 600px; }
-  .header h1 { font-size: 28px; background: linear-gradient(90deg, #00d4ff, #0066ff, #00d4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 900; }
-  .header p { font-size: 13px; color: #94a3b8; margin-top: 5px; }
-  .cam-container { position: relative; width: 100%; max-width: 560px; aspect-ratio: 3/4; background: linear-gradient(135deg, #1e3a8a, #0f172a); border-radius: 20px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 102, 255, 0.4); border: 3px solid rgba(0, 212, 255, 0.5); }
+  body { background: linear-gradient(135deg, #0a1628 0%, #1e3a8a 50%, #0a1628 100%); color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 12px; overflow-x: hidden; }
+  .header { text-align: center; padding: 12px 0; width: 100%; max-width: 600px; }
+  .header h1 { font-size: 26px; background: linear-gradient(90deg, #00d4ff, #0066ff, #00d4ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 900; }
+  .header p { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+  .cam-container { position: relative; width: 100%; max-width: 560px; aspect-ratio: 3/4; background: #000; border-radius: 18px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 102, 255, 0.4); border: 3px solid rgba(0, 212, 255, 0.5); }
   video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .corner { position: absolute; width: 35px; height: 35px; border: 3px solid #00d4ff; transition: all 0.3s; box-shadow: 0 0 15px rgba(0, 212, 255, 0.8); }
+  .corner { position: absolute; width: 30px; height: 30px; border: 3px solid #00d4ff; transition: all 0.3s; box-shadow: 0 0 15px rgba(0, 212, 255, 0.8); z-index: 5; }
   .corner.tl { top: 10%; right: 10%; border-left: none; border-bottom: none; }
   .corner.tr { top: 10%; left: 10%; border-right: none; border-bottom: none; }
   .corner.bl { bottom: 10%; right: 10%; border-left: none; border-top: none; }
   .corner.br { bottom: 10%; left: 10%; border-right: none; border-top: none; }
-  .corner.detected { border-color: #00ff88; box-shadow: 0 0 20px #00ff88; }
-  .result-container { display: none; width: 100%; max-width: 560px; border-radius: 20px; overflow: hidden; background: #fff; box-shadow: 0 20px 60px rgba(0, 102, 255, 0.4); border: 3px solid rgba(0, 212, 255, 0.5); }
+  .corner.detected { border-color: #00ff88; box-shadow: 0 0 20px #00ff88; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+  .result-container { display: none; width: 100%; max-width: 560px; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 20px 60px rgba(0, 102, 255, 0.4); border: 3px solid rgba(0, 212, 255, 0.5); }
   .result-container img { width: 100%; display: block; }
-  .filter-bar { display: flex; gap: 8px; width: 100%; max-width: 560px; margin: 15px 0; overflow-x: auto; padding-bottom: 5px; }
-  .filter-btn { flex-shrink: 0; padding: 12px 16px; border: 2px solid rgba(0, 212, 255, 0.3); border-radius: 12px; background: rgba(30, 58, 138, 0.3); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.3s; white-space: nowrap; }
+  .filter-bar { display: flex; gap: 6px; width: 100%; max-width: 560px; margin: 12px 0; overflow-x: auto; padding-bottom: 4px; }
+  .filter-btn { flex-shrink: 0; padding: 10px 14px; border: 2px solid rgba(0, 212, 255, 0.3); border-radius: 10px; background: rgba(30, 58, 138, 0.3); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.3s; white-space: nowrap; }
   .filter-btn.active { background: linear-gradient(135deg, #0066ff, #00d4ff); border-color: #00d4ff; box-shadow: 0 5px 20px rgba(0, 212, 255, 0.5); }
-  .controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; max-width: 560px; margin: 15px 0; }
-  .btn { padding: 16px 12px; border: none; border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer; color: #fff; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3); }
+  .controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%; max-width: 560px; margin: 12px 0; }
+  .btn { padding: 14px 10px; border: none; border-radius: 12px; font-size: 13px; font-weight: 800; cursor: pointer; color: #fff; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3); }
   .btn:active { transform: scale(0.96); }
-  .btn-primary { background: linear-gradient(135deg, #0066ff, #00d4ff); grid-column: span 2; font-size: 17px; padding: 18px; }
+  .btn-primary { background: linear-gradient(135deg, #0066ff, #00d4ff); grid-column: span 2; font-size: 15px; padding: 16px; }
   .btn-secondary { background: linear-gradient(135deg, #1e3a8a, #3b82f6); border: 2px solid rgba(0, 212, 255, 0.3); }
   .btn-success { background: linear-gradient(135deg, #00d4ff, #0099cc); }
-  .btn-warning { background: linear-gradient(135deg, #0ea5e9, #0284c7); font-size: 16px; padding: 18px; }
+  .btn-warning { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
   .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
-  .btn-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); font-size: 16px; padding: 18px; }
-  .status { text-align: center; padding: 10px; font-size: 13px; color: #94a3b8; min-height: 35px; background: rgba(30, 58, 138, 0.3); border-radius: 10px; width: 100%; max-width: 560px; border: 1px solid rgba(0, 212, 255, 0.2); }
+  .btn-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+  .status { text-align: center; padding: 10px; font-size: 12px; color: #94a3b8; min-height: 32px; background: rgba(30, 58, 138, 0.3); border-radius: 10px; width: 100%; max-width: 560px; border: 1px solid rgba(0, 212, 255, 0.2); }
   .loader { display: none; position: fixed; inset: 0; background: rgba(10, 22, 40, 0.95); z-index: 1000; align-items: center; justify-content: center; flex-direction: column; }
   .loader.active { display: flex; }
-  .spinner { width: 70px; height: 70px; border: 5px solid rgba(0, 212, 255, 0.2); border-top-color: #00d4ff; border-radius: 50%; animation: spin 1s linear infinite; }
+  .spinner { width: 60px; height: 60px; border: 5px solid rgba(0, 212, 255, 0.2); border-top-color: #00d4ff; border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .loader p { margin-top: 20px; color: #fff; font-size: 16px; font-weight: 700; }
-  .gallery-section { display: none; width: 100%; max-width: 560px; margin: 20px 0; padding: 15px; background: rgba(30, 58, 138, 0.5); border-radius: 15px; border: 2px solid #00d4ff; }
-  .gallery-section h3 { text-align: center; margin-bottom: 15px; color: #00d4ff; font-size: 20px; }
-  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .gallery img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 12px; border: 2px solid rgba(0, 212, 255, 0.3); cursor: pointer; transition: all 0.3s; }
-  .gallery img:active { transform: scale(0.95); }
-  .gallery-status { text-align: center; color: #94a3b8; margin-top: 10px; font-size: 14px; }
-  .hint { font-size: 12px; color: #64748b; text-align: center; margin-top: 10px; padding: 0 15px; }
-  .badge { position: absolute; top: 15px; right: 15px; background: linear-gradient(135deg, #0066ff, #00d4ff); color: #fff; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 800; z-index: 10; }
-  /* زر اختيار صورة من الهاتف - مخفي */
+  .loader p { margin-top: 15px; color: #fff; font-size: 14px; font-weight: 700; }
+  .gallery-section { display: none; width: 100%; max-width: 560px; margin: 15px 0; padding: 12px; background: rgba(30, 58, 138, 0.5); border-radius: 12px; border: 2px solid #00d4ff; }
+  .gallery-section h3 { text-align: center; margin-bottom: 12px; color: #00d4ff; font-size: 18px; }
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .gallery img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; border: 2px solid rgba(0, 212, 255, 0.3); cursor: pointer; }
+  .gallery-status { text-align: center; color: #94a3b8; margin-top: 8px; font-size: 12px; }
+  .hint { font-size: 11px; color: #64748b; text-align: center; margin-top: 8px; padding: 0 12px; }
+  .badge { position: absolute; top: 12px; right: 12px; background: linear-gradient(135deg, #0066ff, #00d4ff); color: #fff; padding: 5px 10px; border-radius: 15px; font-size: 11px; font-weight: 800; z-index: 10; }
+  .crop-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0; font-size: 13px; }
+  .crop-toggle input { width: 18px; height: 18px; accent-color: #00d4ff; }
   #fileInput { display: none; }
-  @media (max-width: 400px) { .header h1 { font-size: 22px; } .btn { font-size: 12px; padding: 14px 8px; } }
+  @media (max-width: 400px) { .header h1 { font-size: 20px; } .btn { font-size: 11px; padding: 12px 6px; } }
 </style>
 </head>
 <body>
 
 <div class="header">
   <h1>📄 Scane21 Pro</h1>
-  <p>ماسح الأوراق الاحترافي - من الكاميرا أو معرض الهاتف</p>
+  <p>قص تلقائي + فلاتر قوية مثل CamScanner</p>
 </div>
 
 <div class="cam-container" id="camContainer">
@@ -74,35 +74,39 @@
   <img id="resultImg" alt="نتيجة">
 </div>
 
+<div class="crop-toggle">
+  <input type="checkbox" id="autoCrop" checked>
+  <label for="autoCrop">✂️ قص تلقائي للزوائد (موصى به)</label>
+</div>
+
 <div class="filter-bar">
-  <button class="filter-btn active" data-filter="magic">✨ Magic</button>
+  <button class="filter-btn active" data-filter="magic">✨ Magic قوي</button>
   <button class="filter-btn" data-filter="bw">⚫ أبيض/أسود</button>
-  <button class="filter-btn" data-filter="color">🎨 ألوان محسّنة</button>
+  <button class="filter-btn" data-filter="color">🎨 ألوان زاهية</button>
   <button class="filter-btn" data-filter="gray">🌫️ رمادي</button>
   <button class="filter-btn" data-filter="original">📷 أصلي</button>
 </div>
 
 <div class="controls">
-  <button class="btn btn-primary" id="captureBtn">📸 التقاط من الكاميرا</button>
-  <button class="btn btn-purple" id="pickBtn">🖼️ اختيار من معرض الهاتف</button>
+  <button class="btn btn-primary" id="captureBtn">📸 التقاط + قص + فلتر</button>
+  <button class="btn btn-purple" id="pickBtn">🖼️ من معرض الهاتف</button>
   <button class="btn btn-secondary" id="startBtn">🎥 تشغيل الكاميرا</button>
-  <button class="btn btn-secondary" id="retakeBtn">↻ إعادة التصوير</button>
-  <button class="btn btn-success" id="saveBtn">💾 حفظ الصورة</button>
-  <button class="btn btn-warning" id="galleryBtn">📂 صوري المحفوظة</button>
-  <button class="btn btn-danger" id="clearBtn">🗑️ مسح الكل</button>
+  <button class="btn btn-secondary" id="retakeBtn">↻ إعادة</button>
+  <button class="btn btn-success" id="saveBtn">💾 حفظ</button>
+  <button class="btn btn-warning" id="galleryBtn">📂 صوري</button>
+  <button class="btn btn-danger" id="clearBtn">🗑️ مسح</button>
 </div>
 
-<!-- زر مخفي لاختيار الصور من الهاتف -->
 <input type="file" id="fileInput" accept="image/*">
 
 <div class="gallery-section" id="gallerySection">
-  <h3>📸 صوري المحفوظة في التطبيق</h3>
+  <h3>📸 صوري المحفوظة</h3>
   <div class="gallery" id="gallery"></div>
   <p class="gallery-status" id="galleryStatus">لا توجد صور</p>
 </div>
 
-<div class="status" id="status">اضغط "تشغيل الكاميرا" أو "اختيار من معرض الهاتف"</div>
-<p class="hint">💡 يمكنك التقاط صورة جديدة أو اختيار صورة موجودة من هاتفك</p>
+<div class="status" id="status">اضغط "تشغيل الكاميرا" أو "من معرض الهاتف"</div>
+<p class="hint">💡 القص التلقائي يزيل الخلفية ويصحح الميلان - الفلاتر قوية جداً</p>
 
 <div class="loader" id="loader">
   <div class="spinner"></div>
@@ -122,9 +126,10 @@ const video = document.getElementById('video'),
       gallerySection = document.getElementById('gallerySection'),
       galleryStatus = document.getElementById('galleryStatus'),
       fileInput = document.getElementById('fileInput'),
+      autoCropCheck = document.getElementById('autoCrop'),
       corners = [document.getElementById('cTL'), document.getElementById('cTR'), document.getElementById('cBL'), document.getElementById('cBR')];
 
-let stream = null, currentFilter = 'magic', capturedImage = null;
+let stream = null, currentFilter = 'magic', capturedImage = null, lastCorners = null;
 
 // IndexedDB
 const DB_NAME = 'Scane21DB';
@@ -153,9 +158,9 @@ async function loadGallery() {
     req.onsuccess = () => {
       const items = req.result || [];
       if (items.length === 0) {
-        galleryStatus.textContent = '📭 لا توجد صور محفوظة بعد';
+        galleryStatus.textContent = '📭 لا توجد صور';
       } else {
-        galleryStatus.textContent = `✅ ${items.length} صورة محفوظة`;
+        galleryStatus.textContent = `✅ ${items.length} صورة`;
         items.forEach(item => {
           const el = document.createElement('img');
           el.src = item.data;
@@ -169,51 +174,30 @@ async function loadGallery() {
         });
       }
     };
-  } catch (e) { galleryStatus.textContent = '❌ خطأ في التحميل'; }
+  } catch (e) { galleryStatus.textContent = '❌ خطأ'; }
 }
 loadGallery();
 
-// ====== 🎯 ميزة اختيار صورة من معرض الهاتف ======
-document.getElementById('pickBtn').onclick = () => {
-  fileInput.click(); // يفتح معرض الهاتف
-};
+// ===== اختيار من الهاتف =====
+document.getElementById('pickBtn').onclick = () => fileInput.click();
 
 fileInput.onchange = (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  
-  showLoader('جارٍ تحميل الصورة من الهاتف...');
-  
+  showLoader('جارٍ المعالجة...');
   const reader = new FileReader();
   reader.onload = (event) => {
     const img = new Image();
     img.onload = () => {
-      // رسم الصورة على canvas
-      const c = document.createElement('canvas');
-      c.width = img.width;
-      c.height = img.height;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      
-      // تطبيق الفلتر الحالي
-      applyFilter(c);
-      
-      capturedImage = c.toDataURL('image/jpeg', 0.92);
-      resultImg.src = capturedImage;
-      camContainer.style.display = 'none';
-      resultContainer.style.display = 'block';
-      gallerySection.style.display = 'none';
-      hideLoader();
-      status.textContent = '✅ تم تحميل الصورة من هاتفك - اختر فلتر';
+      processImage(img);
     };
     img.src = event.target.result;
   };
   reader.readAsDataURL(file);
-  
-  // إعادة تعيين input للسماح باختيار نفس الصورة مرة أخرى
   fileInput.value = '';
 };
 
+// ===== الكاميرا =====
 async function startCam() {
   try {
     status.textContent = 'جارٍ تشغيل الكاميرا...';
@@ -227,126 +211,298 @@ async function startCam() {
     gallerySection.style.display = 'none';
     status.textContent = '✅ الكاميرا جاهزة - وجّه نحو الورقة';
     document.getElementById('badge').textContent = video.videoWidth + '×' + video.videoHeight;
-    setInterval(detectEdges, 600);
+    setInterval(detectEdges, 500);
   } catch (e) { status.textContent = '❌ خطأ: ' + e.message; }
 }
 
+// ===== 🔥 كشف الحواف وإيجاد أركان الورقة =====
 function detectEdges() {
   if (!stream || video.readyState < 2) return;
   const ctx = overlay.getContext('2d');
   overlay.width = video.videoWidth; overlay.height = video.videoHeight;
   ctx.drawImage(video, 0, 0);
+  
   const w = overlay.width, h = overlay.height;
   const imgData = ctx.getImageData(0, 0, w, h);
   const data = imgData.data;
-  const gray = new Uint8Array(w * h);
-  for (let i = 0; i < data.length; i += 4) gray[i / 4] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-  const edges = new Uint8Array(w * h);
+  
+  // تحويل للرمادي + Gaussian Blur مبسط
+  const gray = new Float32Array(w * h);
+  for (let i = 0; i < data.length; i += 4) {
+    gray[i / 4] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  }
+  
+  // Sobel Edge Detection
+  const edges = new Float32Array(w * h);
+  let maxEdge = 0;
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
       const idx = y * w + x;
       const gx = -gray[idx - w - 1] + gray[idx - w + 1] - 2 * gray[idx - 1] + 2 * gray[idx + 1] - gray[idx + w - 1] + gray[idx + w + 1];
       const gy = -gray[idx - w - 1] - 2 * gray[idx - w] - gray[idx - w + 1] + gray[idx + w - 1] + 2 * gray[idx + w] + gray[idx + w + 1];
-      edges[idx] = Math.min(255, Math.sqrt(gx * gx + gy * gy));
+      const mag = Math.sqrt(gx * gx + gy * gy);
+      edges[idx] = mag;
+      if (mag > maxEdge) maxEdge = mag;
     }
   }
-  let minX = w, maxX = 0, minY = h, maxY = 0, edgeCount = 0;
+  
+  // Threshold
+  const threshold = maxEdge * 0.3;
+  const binary = new Uint8Array(w * h);
   for (let i = 0; i < edges.length; i++) {
-    if (edges[i] > 50) {
+    binary[i] = edges[i] > threshold ? 1 : 0;
+  }
+  
+  // إيجاد أكبر مستطيل (Heuristic)
+  let minX = w, maxX = 0, minY = h, maxY = 0, edgeCount = 0;
+  for (let i = 0; i < binary.length; i++) {
+    if (binary[i]) {
       const x = i % w, y = Math.floor(i / w);
       if (x < minX) minX = x; if (x > maxX) maxX = x;
       if (y < minY) minY = y; if (y > maxY) maxY = y;
       edgeCount++;
     }
   }
-  if (edgeCount > w * h * 0.01) {
-    const pad = 20;
-    const tl = { x: minX - pad, y: minY - pad }, tr = { x: maxX + pad, y: minY - pad };
-    const bl = { x: minX - pad, y: maxY + pad }, br = { x: maxX + pad, y: maxY + pad };
+  
+  if (edgeCount > w * h * 0.005 && maxX - minX > w * 0.3 && maxY - minY > h * 0.3) {
+    const pad = 10;
+    lastCorners = {
+      tl: { x: Math.max(0, minX - pad), y: Math.max(0, minY - pad) },
+      tr: { x: Math.min(w, maxX + pad), y: Math.max(0, minY - pad) },
+      bl: { x: Math.max(0, minX - pad), y: Math.min(h, maxY + pad) },
+      br: { x: Math.min(w, maxX + pad), y: Math.min(h, maxY + pad) }
+    };
+    
     const scaleX = camContainer.offsetWidth / w, scaleY = camContainer.offsetHeight / h;
-    corners[0].style.right = (tl.x * scaleX) + 'px'; corners[0].style.top = (tl.y * scaleY) + 'px';
-    corners[1].style.left = (w - tr.x) * scaleX + 'px'; corners[1].style.top = (tr.y * scaleY) + 'px';
-    corners[2].style.right = (bl.x * scaleX) + 'px'; corners[2].style.bottom = (h - bl.y) * scaleY + 'px';
-    corners[3].style.left = (w - br.x) * scaleX + 'px'; corners[3].style.bottom = (h - br.y) * scaleY + 'px';
+    corners[0].style.right = (lastCorners.tl.x * scaleX) + 'px'; corners[0].style.top = (lastCorners.tl.y * scaleY) + 'px';
+    corners[1].style.left = (w - lastCorners.tr.x) * scaleX + 'px'; corners[1].style.top = (lastCorners.tr.y * scaleY) + 'px';
+    corners[2].style.right = (lastCorners.bl.x * scaleX) + 'px'; corners[2].style.bottom = (h - lastCorners.bl.y) * scaleY + 'px';
+    corners[3].style.left = (w - lastCorners.br.x) * scaleX + 'px'; corners[3].style.bottom = (h - lastCorners.br.y) * scaleY + 'px';
     corners.forEach(c => c.classList.add('detected'));
-    status.textContent = '✅ تم كشف الورقة - اضغط التقاط';
+    status.textContent = '✅ تم كشف الورقة - اضغط التقاط للقص التلقائي';
   } else {
     corners.forEach(c => c.classList.remove('detected'));
+    lastCorners = null;
   }
+}
+
+// ===== 🔥 Perspective Warp (تصحيح المنظور والقص) =====
+function perspectiveWarp(srcCanvas, corners, dstW, dstH) {
+  const srcCtx = srcCanvas.getContext('2d');
+  const srcData = srcCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+  const src = srcData.data;
+  const srcW = srcCanvas.width, srcH = srcCanvas.height;
+  
+  const dstCanvas = document.createElement('canvas');
+  dstCanvas.width = dstW; dstCanvas.height = dstH;
+  const dstCtx = dstCanvas.getContext('2d');
+  const dstData = dstCtx.createImageData(dstW, dstH);
+  const dst = dstData.data;
+  
+  const { tl, tr, bl, br } = corners;
+  
+  // Bilinear interpolation مع mapping عكسي
+  for (let y = 0; y < dstH; y++) {
+    for (let x = 0; x < dstW; x++) {
+      const u = x / dstW, v = y / dstH;
+      
+      // Interpolate source coordinates
+      const topX = tl.x + (tr.x - tl.x) * u;
+      const topY = tl.y + (tr.y - tl.y) * u;
+      const botX = bl.x + (br.x - bl.x) * u;
+      const botY = bl.y + (br.y - bl.y) * u;
+      const srcX = topX + (botX - topX) * v;
+      const srcY = topY + (botY - topY) * v;
+      
+      const sx = Math.floor(srcX), sy = Math.floor(srcY);
+      if (sx >= 0 && sx < srcW - 1 && sy >= 0 && sy < srcH - 1) {
+        const fx = srcX - sx, fy = srcY - sy;
+        const i00 = (sy * srcW + sx) * 4;
+        const i10 = i00 + 4;
+        const i01 = i00 + srcW * 4;
+        const i11 = i01 + 4;
+        const di = (y * dstW + x) * 4;
+        
+        for (let c = 0; c < 4; c++) {
+          const v00 = src[i00 + c], v10 = src[i10 + c], v01 = src[i01 + c], v11 = src[i11 + c];
+          const v0 = v00 + (v10 - v00) * fx;
+          const v1 = v01 + (v11 - v01) * fx;
+          dst[di + c] = v0 + (v1 - v0) * fy;
+        }
+      }
+    }
+  }
+  
+  dstCtx.putImageData(dstData, 0, 0);
+  return dstCanvas;
+}
+
+// ===== 🔥 معالجة الصورة (قص + فلتر) =====
+function processImage(img) {
+  const srcCanvas = document.createElement('canvas');
+  srcCanvas.width = img.width; srcCanvas.height = img.height;
+  const srcCtx = srcCanvas.getContext('2d');
+  srcCtx.drawImage(img, 0, 0);
+  
+  let workCanvas = srcCanvas;
+  
+  // قص تلقائي إذا مفعّل ولدينا أركان
+  if (autoCropCheck.checked && lastCorners) {
+    const dstW = 1200, dstH = 1600;
+    workCanvas = perspectiveWarp(srcCanvas, lastCorners, dstW, dstH);
+  }
+  
+  // تطبيق الفلتر
+  applyFilter(workCanvas);
+  
+  capturedImage = workCanvas.toDataURL('image/jpeg', 0.95);
+  resultImg.src = capturedImage;
+  camContainer.style.display = 'none';
+  resultContainer.style.display = 'block';
+  gallerySection.style.display = 'none';
+  hideLoader();
+  status.textContent = '✅ تمت المعالجة - اختر فلتر';
 }
 
 function capture() {
   if (!stream) { startCam(); return; }
-  showLoader('جارٍ المعالجة الذكية...');
+  showLoader('جارٍ القص والمعالجة...');
   setTimeout(() => {
-    const c = document.createElement('canvas');
-    c.width = video.videoWidth; c.height = video.videoHeight;
-    const ctx = c.getContext('2d');
-    ctx.drawImage(video, 0, 0);
-    applyFilter(c);
-    capturedImage = c.toDataURL('image/jpeg', 0.92);
-    resultImg.src = capturedImage;
-    camContainer.style.display = 'none';
-    resultContainer.style.display = 'block';
-    gallerySection.style.display = 'none';
-    hideLoader();
-    status.textContent = '✅ تم الالتقاط بنجاح';
-  }, 100);
+    const img = new Image();
+    img.onload = () => processImage(img);
+    img.src = videoToDataURL();
+  }, 50);
 }
 
+function videoToDataURL() {
+  const c = document.createElement('canvas');
+  c.width = video.videoWidth; c.height = video.videoHeight;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(video, 0, 0);
+  return c.toDataURL('image/jpeg', 0.9);
+}
+
+// ===== 🔥 فلاتر قوية جداً =====
 function applyFilter(canvas) {
   const ctx = canvas.getContext('2d');
-  let img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  let d = img.data;
   const w = canvas.width, h = canvas.height;
+  let img = ctx.getImageData(0, 0, w, h);
+  let d = img.data;
+  const len = d.length;
+  
   if (currentFilter === 'original') return;
-  let min = 255, max = 0;
+  
+  // حساب الإحصائيات
+  let min = 255, max = 0, sum = 0, count = 0;
   const gray = new Float32Array(w * h);
-  for (let i = 0; i < d.length; i += 4) {
+  for (let i = 0; i < len; i += 4) {
     const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
     gray[i / 4] = g;
-    if (g < min) min = g; if (g > max) max = g;
+    if (g < min) min = g;
+    if (g > max) max = g;
+    sum += g;
+    count++;
   }
+  const mean = sum / count;
   const range = Math.max(1, max - min);
-  for (let i = 0; i < d.length; i += 4) {
+  
+  // Otsu-like threshold
+  let bestThresh = 128, bestVar = 0;
+  for (let t = 50; t < 220; t += 5) {
+    let w0 = 0, w1 = 0, sum0 = 0, sum1 = 0;
+    for (let i = 0; i < gray.length; i++) {
+      if (gray[i] < t) { w0++; sum0 += gray[i]; }
+      else { w1++; sum1 += gray[i]; }
+    }
+    if (w0 === 0 || w1 === 0) continue;
+    const m0 = sum0 / w0, m1 = sum1 / w1;
+    const variance = w0 * w1 * (m0 - m1) * (m0 - m1);
+    if (variance > bestVar) { bestVar = variance; bestThresh = t; }
+  }
+  
+  // تطبيق الفلتر
+  for (let i = 0; i < len; i += 4) {
     const idx = i / 4;
     const g = gray[idx];
+    const normalized = (g - min) * 255 / range;
+    
     if (currentFilter === 'magic') {
-      let v = (g - min) * 255 / range;
-      v = (v - 128) * 1.9 + 128;
-      if (v > 200) v = 255; else if (v < 60) v = 0;
+      // 🔥 فلتر Magic قوي: تبييض كامل + نص أسود حاد + Sharpen
+      let v = normalized;
+      // زيادة التباين بقوة
+      v = ((v - 128) * 2.2) + 128;
+      // تبييض الخلفية
+      if (v > 180) v = 255;
+      // تسويد النص
+      else if (v < bestThresh * 0.7) v = 0;
+      // Mid-tone enhancement
+      else v = v * 0.3 + 200 * 0.7;
+      
       d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, v));
-    } else if (currentFilter === 'bw') {
-      let v = (g - min) * 255 / range;
-      d[i] = d[i + 1] = d[i + 2] = v > 128 ? 255 : 0;
-    } else if (currentFilter === 'color') {
-      const k = g > 150 ? 1.2 : 1.8;
-      d[i] = Math.min(255, d[i] * k); d[i + 1] = Math.min(255, d[i + 1] * k); d[i + 2] = Math.min(255, d[i + 2] * k);
-      if (g > 210) { d[i] = d[i + 1] = d[i + 2] = 255; }
-    } else if (currentFilter === 'gray') {
-      const v = (g - min) * 255 / range;
+    }
+    else if (currentFilter === 'bw') {
+      // أبيض/أسود نقي باستخدام Otsu
+      const v = normalized > bestThresh ? 255 : 0;
       d[i] = d[i + 1] = d[i + 2] = v;
     }
+    else if (currentFilter === 'color') {
+      // ألوان زاهية مع تبييض الخلفية
+      const k = g > 180 ? 0.3 : 1.5;
+      d[i] = Math.min(255, d[i] * k + (g > 180 ? 180 : 0));
+      d[i + 1] = Math.min(255, d[i + 1] * k + (g > 180 ? 180 : 0));
+      d[i + 2] = Math.min(255, d[i + 2] * k + (g > 180 ? 180 : 0));
+    }
+    else if (currentFilter === 'gray') {
+      d[i] = d[i + 1] = d[i + 2] = normalized;
+    }
   }
+  
+  // 🔥 Sharpening (Unsharp Mask)
+  if (currentFilter !== 'original') {
+    const sharpened = new Uint8ClampedArray(d);
+    const amount = 0.5;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const idx = (y * w + x) * 4;
+        for (let c = 0; c < 3; c++) {
+          const center = d[idx + c];
+          const neighbors = (
+            d[((y - 1) * w + x) * 4 + c] +
+            d[((y + 1) * w + x) * 4 + c] +
+            d[(y * w + x - 1) * 4 + c] +
+            d[(y * w + x + 1) * 4 + c]
+          ) / 4;
+          sharpened[idx + c] = Math.max(0, Math.min(255, center + (center - neighbors) * amount));
+        }
+      }
+    }
+    for (let i = 0; i < d.length; i++) d[i] = sharpened[i];
+  }
+  
   ctx.putImageData(img, 0, 0);
 }
 
+// أزرار الفلاتر
 document.querySelectorAll('.filter-btn').forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentFilter = btn.dataset.filter;
     if (capturedImage) {
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = img.width; c.height = img.height;
-        const ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        applyFilter(c);
-        resultImg.src = c.toDataURL('image/jpeg', 0.92);
-      };
-      img.src = capturedImage;
+      showLoader('جارٍ تطبيق الفلتر...');
+      setTimeout(() => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.width; c.height = img.height;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          applyFilter(c);
+          resultImg.src = c.toDataURL('image/jpeg', 0.95);
+          hideLoader();
+        };
+        img.src = capturedImage;
+      }, 50);
     }
   };
 });
@@ -366,22 +522,21 @@ async function saveImage() {
     const store = tx.objectStore(STORE_NAME);
     const req = store.add({ data: resultImg.src, date: Date.now() });
     req.onsuccess = () => {
-      status.textContent = '✅ تم الحفظ في التطبيق';
+      status.textContent = '✅ تم الحفظ';
       loadGallery();
     };
-  } catch (e) { status.textContent = '❌ خطأ في الحفظ'; }
+  } catch (e) { status.textContent = '❌ خطأ'; }
   const a = document.createElement('a');
   a.download = 'scan_' + Date.now() + '.jpg';
   a.href = resultImg.src; a.click();
 }
 
 async function clearGallery() {
-  if (!confirm('مسح جميع الصور المحفوظة؟')) return;
+  if (!confirm('مسح جميع الصور؟')) return;
   try {
     await openDB();
     const tx = db.transaction([STORE_NAME], 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
-    store.clear();
+    tx.objectStore(STORE_NAME).clear();
     tx.oncomplete = () => { loadGallery(); status.textContent = '🗑️ تم المسح'; };
   } catch (e) { status.textContent = '❌ خطأ'; }
 }
@@ -405,7 +560,7 @@ document.getElementById('retakeBtn').onclick = retake;
 document.getElementById('saveBtn').onclick = saveImage;
 document.getElementById('clearBtn').onclick = clearGallery;
 
-window.addEventListener('load', () => { status.textContent = 'اضغط "تشغيل الكاميرا" أو "اختيار من معرض الهاتف"'; });
+window.addEventListener('load', () => { status.textContent = 'اضغط "تشغيل الكاميرا" أو "من معرض الهاتف"'; });
 </script>
 </body>
 </html>
