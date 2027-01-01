@@ -45,6 +45,11 @@ h3{margin:0 0 8px;font-size:1rem}
 #sheet{position:fixed;inset:0;background:#000b;z-index:9;display:flex;align-items:center;justify-content:center;padding:16px}
 #sheet>div{background:var(--card);border-radius:18px;padding:16px;max-width:520px;max-height:88vh;overflow:auto;text-align:center}
 #sheet img{max-width:100%;border-radius:10px}
+#pz{width:min(240px,46vw);height:auto;border-radius:14px;border:2px solid var(--line);background:#fff;touch-action:none}
+.prec{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.pad{display:grid;grid-template-columns:repeat(3,68px);grid-auto-rows:62px;gap:8px}
+.pad button{padding:0;font-size:1.4rem;touch-action:none;user-select:none}.pad span{display:block}
+#pname{font-size:.85rem;color:var(--mut);text-align:center;margin-top:4px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -68,8 +73,20 @@ h3{margin:0 0 8px;font-size:1rem}
 </section>
 
 <section id="edit" hidden>
-  <div class="card"><h3>اضبط زوايا الورقة</h3>
+  <div class="card"><h3>اضبط القص: اضغط نقطة لتحديدها ثم اضغط مكانها الجديد، أو استعمل الأسهم</h3>
     <div class="stage"><canvas id="cv"></canvas><canvas id="lp" width="120" height="120" hidden></canvas></div>
+    <div class="prec">
+      <div><canvas id="pz" width="240" height="240"></canvas><div id="pname"></div></div>
+      <div>
+        <div class="pad">
+          <span></span><button data-d="0,-1">▲</button><span></span>
+          <button data-d="-1,0">◀</button><button id="bsnap" title="ضبط تلقائي" style="font-size:.7rem">ضبط</button><button data-d="1,0">▶</button>
+          <span></span><button data-d="0,1">▼</button><span></span>
+        </div>
+        <div class="chips" id="steps"><button data-s="1" class="on">1</button><button data-s="4">4</button><button data-s="12">12</button><button data-s="30">30</button></div>
+      </div>
+    </div>
+    <div class="row"><button id="bundo">↶ تراجع</button><button id="bredo">↷ إعادة</button><button id="bsnapall" class="p">ضبط كل الحواف تلقائياً</button></div>
     <div class="row">
       <button id="bauto"><svg data-p="M5 19L16 8 M15 4v3 M13.5 5.5h3 M19 10v3 M17.5 11.5h3"></svg>قص تلقائي</button>
       <button id="bfull">كامل الصورة</button>
@@ -221,38 +238,133 @@ function detect(c){
 
 /* ===== شاشة القص ===== */
 function openEdit(i){
-  cur=i;show('edit');const p=pages[i],mw=Math.min(680,innerWidth-48),mh=Math.round(innerHeight*.6);
+  cur=i;sel=0;show('edit');const p=pages[i],mw=Math.min(680,innerWidth-48),mh=Math.round(innerHeight*.6);
   sc=Math.min(mw/p.src.width,mh/p.src.height);cv.width=Math.round(p.src.width*sc);cv.height=Math.round(p.src.height*sc);drawEdit();
 }
+const hpos=(q,i)=>i<4?q[i]:[(q[i-4][0]+q[(i-3)%4][0])/2,(q[i-4][1]+q[(i-3)%4][1])/2];
+const NAMES=['الزاوية: أعلى اليسار','الزاوية: أعلى اليمين','الزاوية: أسفل اليمين','الزاوية: أسفل اليسار','الحافة العليا','الحافة اليمنى','الحافة السفلى','الحافة اليسرى'];
+const pz=$('#pz'),ZZ=6;let sel=0,stp=1,g0=null,z0=null;
+const pushU=()=>{const p=pages[cur];p.un=p.un||[];p.un.push(JSON.stringify(p.quad));if(p.un.length>60)p.un.shift();p.re=[]};
+const clampQ=(p,a)=>[Math.max(0,Math.min(p.src.width,a[0])),Math.max(0,Math.min(p.src.height,a[1]))];
 function drawEdit(){
-  const p=pages[cur],q=p.quad;
-  cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(p.src,0,0,cv.width,cv.height);
-  cx.beginPath();q.forEach((a,i)=>i?cx.lineTo(a[0]*sc,a[1]*sc):cx.moveTo(a[0]*sc,a[1]*sc));cx.closePath();
-  cx.fillStyle='rgba(29,78,216,.2)';cx.fill();cx.lineWidth=2.5;cx.strokeStyle='#38bdf8';cx.stroke();
-  q.forEach(a=>{cx.beginPath();cx.arc(a[0]*sc,a[1]*sc,13,0,7);cx.fillStyle='#fff';cx.fill();cx.lineWidth=3.5;cx.strokeStyle='#1d4ed8';cx.stroke()});
+  const p=pages[cur],q=p.quad,w=cv.width,h=cv.height,S=a=>[a[0]*sc,a[1]*sc];
+  cx.clearRect(0,0,w,h);cx.drawImage(p.src,0,0,w,h);
+  cx.beginPath();cx.rect(0,0,w,h);q.forEach((a,i)=>{const b=S(a);i?cx.lineTo(b[0],b[1]):cx.moveTo(b[0],b[1])});cx.closePath();
+  cx.fillStyle='rgba(8,20,60,.55)';cx.fill('evenodd');
+  const P=(u,v)=>[((1-v)*((1-u)*q[0][0]+u*q[1][0])+v*((1-u)*q[3][0]+u*q[2][0]))*sc,((1-v)*((1-u)*q[0][1]+u*q[1][1])+v*((1-u)*q[3][1]+u*q[2][1]))*sc];
+  cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1;cx.beginPath();
+  for(const t of[1/3,2/3]){let a=P(t,0),b=P(t,1);cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);a=P(0,t);b=P(1,t);cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1])}
+  cx.stroke();
+  cx.beginPath();q.forEach((a,i)=>{const b=S(a);i?cx.lineTo(b[0],b[1]):cx.moveTo(b[0],b[1])});cx.closePath();
+  cx.lineWidth=2.5;cx.strokeStyle='#38bdf8';cx.stroke();
+  for(let i=0;i<8;i++){
+    const a=S(hpos(q,i));
+    if(i===sel){cx.beginPath();cx.arc(a[0],a[1],(i<4?20:14)+6,0,7);cx.lineWidth=3;cx.strokeStyle='#f59e0b';cx.stroke()}
+    cx.beginPath();cx.arc(a[0],a[1],i<4?20:14,0,7);cx.fillStyle=i<4?'#fff':'#38bdf8';cx.fill();cx.lineWidth=i<4?3.5:2.5;cx.strokeStyle='#1d4ed8';cx.stroke();
+  }
+  drawPZ();
+}
+function drawPZ(){
+  const p=pages[cur],q=p.quad,a=hpos(q,sel),z=pz.getContext('2d'),half=pz.width/ZZ/2;
+  z.fillStyle='#fff';z.fillRect(0,0,pz.width,pz.height);
+  z.drawImage(p.src,a[0]-half,a[1]-half,2*half,2*half,0,0,pz.width,pz.height);
+  const T=b=>[(b[0]-a[0]+half)*ZZ,(b[1]-a[1]+half)*ZZ];
+  z.beginPath();q.forEach((b,i)=>{const t=T(b);i?z.lineTo(t[0],t[1]):z.moveTo(t[0],t[1])});z.closePath();z.strokeStyle='#38bdf8';z.lineWidth=2;z.stroke();
+  const c=pz.width/2;z.strokeStyle='#f59e0b';z.lineWidth=1.5;z.beginPath();z.moveTo(c-16,c);z.lineTo(c+16,c);z.moveTo(c,c-16);z.lineTo(c,c+16);z.stroke();
+  $('#pname').textContent=NAMES[sel];
 }
 function loupe(){
-  const p=pages[cur],a=p.quad[drag],r=36;lp.hidden=false;lx.fillStyle='#fff';lx.fillRect(0,0,120,120);
+  const p=pages[cur],a=hpos(p.quad,drag),r=36;lp.hidden=false;lx.fillStyle='#fff';lx.fillRect(0,0,120,120);
   lx.drawImage(p.src,a[0]-r,a[1]-r,2*r,2*r,0,0,120,120);
   lx.strokeStyle='#1d4ed8';lx.lineWidth=2;lx.beginPath();lx.moveTo(60,40);lx.lineTo(60,80);lx.moveTo(40,60);lx.lineTo(80,60);lx.stroke();
 }
 const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+let tap=null,sm=null;
 cv.onpointerdown=e=>{
-  const [x,y]=pt(e);let b=-1,bd=1e9;
-  pages[cur].quad.forEach((a,i)=>{const d=Math.hypot(a[0]*sc-x,a[1]*sc-y);if(d<bd){bd=d;b=i}});
-  if(bd<46){drag=b;cv.setPointerCapture(e.pointerId);loupe()}
+  const [x,y]=pt(e),q=pages[cur].quad;let b=-1,bd=1e9;
+  for(let i=0;i<8;i++){const a=hpos(q,i),d=Math.hypot(a[0]*sc-x,a[1]*sc-y)+(i>=4?6:0);if(d<bd){bd=d;b=i}}
+  cv.setPointerCapture(e.pointerId);
+  if(bd<80){drag=b;sel=b;g0={x,y,q:q.map(a=>a.slice()),m:false};sm=[x,y];drawEdit();loupe()}
+  else tap={x,y};
 };
 cv.onpointermove=e=>{
-  if(drag<0)return;const [x,y]=pt(e),p=pages[cur];
-  p.quad[drag]=[Math.max(0,Math.min(p.src.width,x/sc)),Math.max(0,Math.min(p.src.height,y/sc))];drawEdit();loupe();
+  if(drag<0)return;const [rx,ry]=pt(e),p=pages[cur];
+  if(!g0.m){if(Math.hypot(rx-g0.x,ry-g0.y)<10)return;g0.m=true;p.quad=g0.q.map(a=>a.slice());pushU();sm=[g0.x,g0.y]}
+  sm[0]+=(rx-sm[0])*.25;sm[1]+=(ry-sm[1])*.25;const x=sm[0],y=sm[1];
+  if(drag<4)p.quad[drag]=clampQ(p,[x/sc,y/sc]);
+  else{
+    const k=drag-4,a=g0.q[k],b=g0.q[(k+1)%4],ex=b[0]-a[0],ey=b[1]-a[1],L=Math.hypot(ex,ey)||1,nx=-ey/L,ny=ex/L,dl=((x-g0.x)*nx+(y-g0.y)*ny)/sc;
+    p.quad[k]=clampQ(p,[a[0]+nx*dl,a[1]+ny*dl]);p.quad[(k+1)%4]=clampQ(p,[b[0]+nx*dl,b[1]+ny*dl]);
+  }
+  drawEdit();loupe();
 };
-cv.onpointerup=cv.onpointercancel=()=>{drag=-1;lp.hidden=true};
-$('#bauto').onclick=()=>{const p=pages[cur];p.quad=detect(p.src);drawEdit()};
-$('#bfull').onclick=()=>{const p=pages[cur];p.quad=defQuad(p.src,0);drawEdit()};
+function placeSel(px,py){
+  const p=pages[cur],q=p.quad;pushU();
+  if(sel<4)q[sel]=clampQ(p,[px,py]);
+  else{
+    const k=sel-4,k2=(k+1)%4,a=q[k],b=q[k2],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,dl=(px-(a[0]+b[0])/2)*nx+(py-(a[1]+b[1])/2)*ny;
+    q[k]=clampQ(p,[a[0]+nx*dl,a[1]+ny*dl]);q[k2]=clampQ(p,[b[0]+nx*dl,b[1]+ny*dl]);
+  }
+  drawEdit();
+}
+cv.onpointerup=cv.onpointercancel=e=>{
+  if(tap&&e.type==='pointerup'){const [x,y]=pt(e);if(Math.hypot(x-tap.x,y-tap.y)<14)placeSel(x/sc,y/sc)}
+  tap=null;drag=-1;lp.hidden=true;
+};
+/* لوحة الدقة: تكبير ×6 وسحب بطيء + أسهم */
+function moveSel(dx,dy){
+  const p=pages[cur],q=p.quad;
+  if(sel<4)q[sel]=clampQ(p,[q[sel][0]+dx,q[sel][1]+dy]);
+  else{const k=sel-4,k2=(k+1)%4;q[k]=clampQ(p,[q[k][0]+dx,q[k][1]+dy]);q[k2]=clampQ(p,[q[k2][0]+dx,q[k2][1]+dy])}
+  drawEdit();
+}
+pz.onpointerdown=e=>{pz.setPointerCapture(e.pointerId);z0={x:e.clientX,y:e.clientY,q:pages[cur].quad.map(a=>a.slice()),m:false}};
+pz.onpointermove=e=>{
+  if(!z0)return;const r=pz.getBoundingClientRect(),k=pz.width/r.width/ZZ/2,dx=(e.clientX-z0.x)*k,dy=(e.clientY-z0.y)*k;
+  if(!z0.m){if(Math.hypot(dx,dy)<.15)return;z0.m=true;pushU()}
+  pages[cur].quad=z0.q.map(a=>a.slice());moveSel(dx,dy);
+};
+pz.onpointerup=pz.onpointercancel=()=>{z0=null};
+document.querySelectorAll('.pad [data-d]').forEach(b=>{
+  let t1,t2;const go=()=>{const[dx,dy]=b.dataset.d.split(',').map(Number);moveSel(dx*stp,dy*stp)},stop=()=>{clearTimeout(t1);clearInterval(t2)};
+  b.onpointerdown=e=>{e.preventDefault();pushU();go();t1=setTimeout(()=>{t2=setInterval(go,110)},400)};
+  b.onpointerup=b.onpointerleave=b.onpointercancel=stop;
+});
+$('#steps').onclick=e=>{const v=e.target.dataset.s;if(!v)return;stp=+v;document.querySelectorAll('#steps button').forEach(b=>b.classList.toggle('on',b===e.target))};
+$('#bundo').onclick=()=>{const p=pages[cur];if(p.un&&p.un.length){(p.re=p.re||[]).push(JSON.stringify(p.quad));p.quad=JSON.parse(p.un.pop());drawEdit()}};
+$('#bredo').onclick=()=>{const p=pages[cur];if(p.re&&p.re.length){(p.un=p.un||[]).push(JSON.stringify(p.quad));p.quad=JSON.parse(p.re.pop());drawEdit()}};
+/* ضبط تلقائي للنقطة أو الحافة المحددة على أقوى حد للورقة */
+const inwardSign=(q,a,b)=>{const cxm=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,cym=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return(-dy/L*(cxm-mx)+dx/L*(cym-my))>=0?1:-1};
+function snapSel(np){
+  const p=pages[cur];if(!p.pm)p.pm=paperMap(p.src,1400);
+  const pm=p.pm,q=p.quad,s=pm.s,R=24/s,st=Math.max(1,1/s);
+  const E=(a,b,sg)=>sg*edgeScore(pm.P,pm.w,pm.h,a[0]*s,a[1]*s,b[0]*s,b[1]*s,4,50,.12,.88,115);
+  if(!np)pushU();let best=-1e18,res=null;
+  if(sel<4){
+    const pr=q[(sel+3)%4],nx=q[(sel+1)%4],s1=inwardSign(q,pr,q[sel]),s2=inwardSign(q,q[sel],nx);
+    for(let ox=-R;ox<=R;ox+=st)for(let oy=-R;oy<=R;oy+=st){
+      const c=clampQ(p,[q[sel][0]+ox,q[sel][1]+oy]),v=E(pr,c,s1)+E(c,nx,s2);
+      if(v>best){best=v;res=c}
+    }
+    q[sel]=res;
+  }else{
+    const k=sel-4,k2=(k+1)%4,a=q[k],b=q[k2],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,sg=inwardSign(q,a,b);let rr=null;
+    for(let A=-R;A<=R;A+=2*st)for(let B=-R;B<=R;B+=2*st){
+      const c1=clampQ(p,[a[0]+nx*A,a[1]+ny*A]),c2=clampQ(p,[b[0]+nx*B,b[1]+ny*B]),v=E(c1,c2,sg);
+      if(v>best){best=v;rr=[c1,c2]}
+    }
+    q[k]=rr[0];q[k2]=rr[1];
+  }
+  drawEdit();
+}
+$('#bsnap').onclick=()=>snapSel();
+$('#bsnapall').onclick=()=>{const keep=sel;pushU();for(const i of[4,5,6,7,0,1,2,3]){sel=i;snapSel(true)}sel=keep;drawEdit()};
+$('#bauto').onclick=()=>{const p=pages[cur];pushU();p.quad=detect(p.src);drawEdit()};
+$('#bfull').onclick=()=>{const p=pages[cur];pushU();p.quad=defQuad(p.src,0);drawEdit()};
 $('#brot').onclick=()=>{
   const p=pages[cur],o=p.src,c=mk(o.height,o.width),x=c.getContext('2d');
   x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(o,0,0);
-  p.quad=p.quad.map(a=>[o.height-a[1],a[0]]);p.src=c;p.out=null;openEdit(cur);
+  p.quad=p.quad.map(a=>[o.height-a[1],a[0]]);p.src=c;p.out=null;p.pm=null;p.un=[];p.re=[];openEdit(cur);
 };
 $('#bback1').onclick=()=>{show('home');renderList()};
 
