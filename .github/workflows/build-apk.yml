@@ -26,20 +26,52 @@ jobs:
 
       - name: Create Capacitor project
         run: |
-          rm -rf android node_modules package.json package-lock.json capacitor.config.json capacitor.config.ts capacitor.config.js
+          set -euo pipefail
+          test -f index.html
+
+          rm -rf android node_modules package.json package-lock.json capacitor.config.json capacitor.config.ts capacitor.config.js www
           mkdir -p www
           cp index.html www/index.html
+
           npm init -y
-          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/share@6 @capacitor/filesystem@6 jspdf@2.5.1
+          npm install --no-audit --no-fund \
+            @capacitor/core@6 \
+            @capacitor/cli@6 \
+            @capacitor/android@6 \
+            @capacitor/share@6 \
+            @capacitor/filesystem@6 \
+            jspdf@2.5.1
+
           cp node_modules/jspdf/dist/jspdf.umd.min.js www/jspdf.umd.min.js
+
           npx cap init "Scane21 Pro" com.scane21.app --web-dir=www
           npx cap add android
-          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' android/app/src/main/AndroidManifest.xml
+
+          python3 - <<'EOF'
+          from pathlib import Path
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest_path.read_text(encoding="utf-8")
+
+          perms = [
+              '<uses-permission android:name="android.permission.CAMERA" />',
+              '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+          ]
+          missing = [p for p in perms if p not in content]
+          if missing:
+              injection = "\n    ".join(missing) + "\n\n    <application"
+              new_content, count = content.replace("<application", injection, 1), 1
+              if "<application" not in content:
+                  raise RuntimeError("Could not find <application tag in AndroidManifest.xml")
+              manifest_path.write_text(new_content, encoding="utf-8")
+          EOF
+
           grep -n "CAMERA" android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
       - name: Build debug APK
         run: |
+          set -euo pipefail
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
