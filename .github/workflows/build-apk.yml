@@ -40,6 +40,7 @@ jobs:
             @capacitor/android@6 \
             @capacitor/share@6 \
             @capacitor/filesystem@6 \
+            @capacitor/camera@6 \
             jspdf@2.5.1
 
           cp node_modules/jspdf/dist/jspdf.umd.min.js www/jspdf.umd.min.js
@@ -53,17 +54,21 @@ jobs:
           manifest_path = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest_path.read_text(encoding="utf-8")
 
-          perms = [
+          permissions = [
               '<uses-permission android:name="android.permission.CAMERA" />',
+              '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+              '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
               '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+              '<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />',
           ]
-          missing = [p for p in perms if p not in content]
+
+          missing = [p for p in permissions if p not in content]
           if missing:
-              injection = "\n    ".join(missing) + "\n\n    <application"
-              new_content, count = content.replace("<application", injection, 1), 1
               if "<application" not in content:
                   raise RuntimeError("Could not find <application tag in AndroidManifest.xml")
-              manifest_path.write_text(new_content, encoding="utf-8")
+              injection = "\n    ".join(missing) + "\n\n    <application"
+              content = content.replace("<application", injection, 1)
+              manifest_path.write_text(content, encoding="utf-8")
           EOF
 
           grep -n "CAMERA" android/app/src/main/AndroidManifest.xml
